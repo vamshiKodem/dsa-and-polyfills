@@ -55,3 +55,48 @@ const tasks = [
 ];
 
 concurrencyLimiter(tasks, 2).then(console.log);
+
+
+const promisePool = async (tasks, limit) => {
+    return new Promise((resolve, reject) => {
+        const result = [];
+        let next = 0;
+        let completed = 0;
+        if(tasks.length === 0) resolve(result);
+
+        const task = async () => {
+            if(next >= tasks.length) return;
+            let current = next++;
+            try{
+                result[current] = await tasks[current]();
+                completed++;
+                if(completed === tasks.length){
+                    resolve(result);
+                } else {
+                    task();
+                }
+            } catch(err){
+                reject(err);
+            }
+        }
+
+        for(let i = 0; i < Math.min(tasks.length, limit); i++){
+            task();
+        }
+    })
+}
+
+
+const sleep = (ms, v, fail) =>
+  new Promise((res, rej) => setTimeout(() => (fail ? rej(v) : res(v)), ms));
+
+const tasks = [
+  () => sleep(300, 'a'),
+  () => sleep(100, 'b'),
+  () => sleep(200, 'c'),
+  () => sleep(100, 'd'),
+];
+
+const results = await promisePool(tasks, 2);
+console.log(results);
+// ['a', 'b', 'c', 'd']   <- results in INPUT order
