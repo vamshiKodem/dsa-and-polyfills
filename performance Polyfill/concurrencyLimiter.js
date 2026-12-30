@@ -62,10 +62,11 @@ const promisePool = async (tasks, limit) => {
         const result = [];
         let next = 0;
         let completed = 0;
+        let failed = false;
         if(tasks.length === 0) resolve(result);
 
         const task = async () => {
-            if(next >= tasks.length) return;
+            if(failed || next >= tasks.length) return;
             let current = next++;
             try{
                 result[current] = await tasks[current]();
@@ -76,6 +77,7 @@ const promisePool = async (tasks, limit) => {
                     task();
                 }
             } catch(err){
+                failed = true;
                 reject(err);
             }
         }
